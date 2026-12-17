@@ -1517,7 +1517,9 @@ fRp(n){
         const l = document.getElementById('omsetList'); 
         if(!this.omsetRecords.length){ l.innerHTML='<div class="empty"><i class="fas fa-calculator"></i><p>Belum ada catatan omset</p></div>'; return; } 
         
-        l.innerHTML = this.omsetRecords.map(r => { 
+        l.innerHTML = [...this.omsetRecords]
+    .sort((a, b) => new Date(b.date) - new Date(a.date))
+    .map(r => {
             const isNegatif = r.labaBersih < 0; 
             return `<div class="cust-card">
                 <div style="display:flex;justify-content:space-between;align-items:start">
@@ -1556,90 +1558,176 @@ openOmsetStat(){
     closeOmsetStat(){ 
         document.getElementById('omsetStatModal').classList.remove('open'); 
     },
-        loadOmsetStat(){ 
-        try {
-            if(!this.omsetRecords) this.omsetRecords = [];
-            
-            const startDateStr = document.getElementById('statStart').value;
-            const endDateStr = document.getElementById('statEnd').value;
-            
-            let filtered = this.omsetRecords;
-            
-            if(startDateStr) {
-                const start = new Date(startDateStr);
-                start.setHours(0, 0, 0, 0);
-                filtered = filtered.filter(r => new Date(r.date) >= start);
-            }
-            if(endDateStr) {
-                const end = new Date(endDateStr);
-                end.setHours(23, 59, 59, 999);
-                filtered = filtered.filter(r => new Date(r.date) <= end);
-            }
-            
-            const count = filtered.length; 
-            let totalOmset = 0, totalLK = 0, totalLB = 0, totalKembang = 0, totalLain = 0; 
+       
+loadOmsetStat(){
+    try {
+        if(!this.omsetRecords) this.omsetRecords = [];
 
-            filtered.forEach(r => { 
-                totalOmset += Number(r.omset) || 0; 
-                totalLK += Number(r.labaKotor) || 0; 
-                totalLB += Number(r.labaBersih) || 0; 
-                totalKembang += Number(r.totalKembang) || 0; 
-                totalLain += Number(r.lainLain) || 0; 
-            }); 
+        const startDateStr = document.getElementById('statStart').value;
+        const endDateStr = document.getElementById('statEnd').value;
 
-            const avgOmset = count > 0 ? totalOmset / count : 0; 
-            const avgLK = count > 0 ? totalLK / count : 0; 
-            const avgLB = count > 0 ? totalLB / count : 0; 
+        let filtered = [...this.omsetRecords];
 
-            let filterText = "Semua Waktu";
-            if(startDateStr && endDateStr) filterText = `${startDateStr} s/d ${endDateStr}`;
-            else if(startDateStr) filterText = `Mulai ${startDateStr}`;
-            else if(endDateStr) filterText = `Sampai ${endDateStr}`;
-
-            const body = document.getElementById('omsetStatBody'); 
-            if(!body) { this.toast('Elemen body modal statistik tidak ditemukan', 'er'); return; }
-
-            body.innerHTML = `
-                <div style="text-align:center; margin-bottom:14px; font-size:.85rem; color:var(--tx2)">Menampilkan <b style="color:var(--tx)">${count}</b> data catatan (<b style="color:var(--pri)">${filterText}</b>)</div>
-                <div class="stat-grid" style="margin-bottom:16px">
-                    <div class="stc" style="border-left:4px solid var(--pri)">
-                        <div class="si" style="background:rgba(10,104,71,.1);color:var(--pri)"><i class="fas fa-coins"></i></div>
-                        <div class="sv">${this.fRp(avgOmset)}</div>
-                        <div class="sl">Rata-rata Omset</div>
-                    </div>
-                    <div class="stc" style="border-left:4px solid var(--acc)">
-                        <div class="si" style="background:rgba(232,170,66,.1);color:var(--acc)"><i class="fas fa-hand-holding-usd"></i></div>
-                        <div class="sv">${this.fRp(avgLK)}</div>
-                        <div class="sl">Rata-rata Laba Kotor</div>
-                    </div>
-                    <div class="stc" style="border-left:4px solid var(--ok)">
-                        <div class="si" style="background:rgba(22,163,74,.1);color:var(--ok)"><i class="fas fa-chart-line"></i></div>
-                        <div class="sv">${this.fRp(avgLB)}</div>
-                        <div class="sl">Rata-rata Laba Bersih</div>
-                    </div>
-                </div>
-                <div style="display:flex; flex-direction:column; gap:12px; border-top:1px solid var(--bd); padding-top:16px;">
-                    
-                    <div style="display:flex; justify-content:space-between; font-size:1rem; align-items:center; background:rgba(10,104,71,.08); padding:10px 12px; border-radius:10px;">
-                        <span style="font-weight:700; color:var(--tx)"><i class="fas fa-sack-dollar" style="margin-right:6px; color:var(--pri)"></i>Total Omset</span>
-                        <span style="font-weight:800; color:var(--pri)">${this.fRp(totalOmset)}</span>
-                    </div>
-
-                    <div style="display:flex; justify-content:space-between; font-size:.9rem; align-items:center">
-                        <span style="color:var(--tx2)"><i class="fas fa-seedling" style="margin-right:6px; color:var(--acc)"></i>Total Pengembangan</span>
-                        <span style="font-weight:700;color:var(--acc)">${this.fRp(totalKembang)}</span>
-                    </div>
-                    <div style="display:flex; justify-content:space-between; font-size:.9rem; align-items:center">
-                        <span style="color:var(--tx2)"><i class="fas fa-money-bill-wave" style="margin-right:6px; color:var(--err)"></i>Total Lain-lain Keluar</span>
-                        <span style="font-weight:700;color:var(--err)">${this.fRp(totalLain)}</span>
-                    </div>
-                </div>
-            `; 
-        } catch(e) {
-            console.error("Error Statistik:", e);
-            this.toast('Gagal memuat statistik: ' + e.message, 'er');
+        if(startDateStr) {
+            const start = new Date(startDateStr);
+            start.setHours(0, 0, 0, 0);
+            filtered = filtered.filter(r => new Date(r.date) >= start);
         }
-    },
+
+        if(endDateStr) {
+            const end = new Date(endDateStr);
+            end.setHours(23, 59, 59, 999);
+            filtered = filtered.filter(r => new Date(r.date) <= end);
+        }
+
+        const count = filtered.length;
+
+        let totalOmset = 0;
+        let totalLK = 0;
+        let totalLB = 0;
+        let totalKembang = 0;
+        let totalLain = 0;
+
+        filtered.forEach(r => {
+            totalOmset += Number(r.omset) || 0;
+            totalLK += Number(r.labaKotor) || 0;
+            totalLB += Number(r.labaBersih) || 0;
+            totalKembang += Number(r.totalKembang) || 0;
+            totalLain += Number(r.lainLain) || 0;
+        });
+
+        const avgOmset = count > 0 ? totalOmset / count : 0;
+        const avgLK = count > 0 ? totalLK / count : 0;
+        const avgLB = count > 0 ? totalLB / count : 0;
+
+        // Total laba bersih = rata-rata x jumlah hari/catatan
+        const totalLabaBersih = avgLB * count;
+
+        let filterText = "Semua Waktu";
+
+        if(startDateStr && endDateStr)
+            filterText = `${startDateStr} s/d ${endDateStr}`;
+        else if(startDateStr)
+            filterText = `Mulai ${startDateStr}`;
+        else if(endDateStr)
+            filterText = `Sampai ${endDateStr}`;
+
+        const body = document.getElementById('omsetStatBody');
+
+        if(!body) {
+            this.toast('Elemen statistik tidak ditemukan', 'er');
+            return;
+        }
+
+        body.innerHTML = `
+            <div style="text-align:center; margin-bottom:14px; font-size:.85rem; color:var(--tx2)">
+                Menampilkan <b style="color:var(--tx)">${count}</b>
+                data catatan
+                (<b style="color:var(--pri)">${filterText}</b>)
+            </div>
+
+            <!-- RATA-RATA -->
+            <div class="stat-grid" style="margin-bottom:16px">
+
+                <div class="stc" style="border-left:4px solid var(--pri)">
+                    <div class="si" style="background:rgba(10,104,71,.1);color:var(--pri)">
+                        <i class="fas fa-coins"></i>
+                    </div>
+                    <div class="sv">${this.fRp(avgOmset)}</div>
+                    <div class="sl">Rata-rata Omset</div>
+                </div>
+
+                <div class="stc" style="border-left:4px solid var(--acc)">
+                    <div class="si" style="background:rgba(232,170,66,.1);color:var(--acc)">
+                        <i class="fas fa-hand-holding-usd"></i>
+                    </div>
+                    <div class="sv">${this.fRp(avgLK)}</div>
+                    <div class="sl">Rata-rata Laba Kotor</div>
+                </div>
+
+                <div class="stc" style="border-left:4px solid var(--ok)">
+                    <div class="si" style="background:rgba(22,163,74,.1);color:var(--ok)">
+                        <i class="fas fa-chart-line"></i>
+                    </div>
+                    <div class="sv">${this.fRp(avgLB)}</div>
+                    <div class="sl">Rata-rata Laba Bersih</div>
+                </div>
+
+            </div>
+
+            <!-- TOTAL -->
+            <div style="display:flex; flex-direction:column; gap:12px;
+                border-top:1px solid var(--bd); padding-top:16px;">
+
+                <div style="display:flex; justify-content:space-between;
+                    align-items:center; background:rgba(10,104,71,.08);
+                    padding:12px; border-radius:10px;">
+
+                    <span style="font-weight:700; color:var(--tx)">
+                        <i class="fas fa-sack-dollar"
+                           style="margin-right:6px;color:var(--pri)"></i>
+                        Total Omset
+                    </span>
+
+                    <span style="font-weight:800;color:var(--pri)">
+                        ${this.fRp(totalOmset)}
+                    </span>
+                </div>
+
+                <!-- TOTAL LABA BERSIH BARU -->
+                <div style="display:flex; justify-content:space-between;
+                    align-items:center; background:rgba(22,163,74,.10);
+                    padding:14px 12px; border-radius:10px;
+                    border:1px solid rgba(22,163,74,.25);">
+
+                    <span style="font-weight:700;color:var(--tx)">
+                        <i class="fas fa-chart-line"
+                           style="margin-right:6px;color:var(--ok)"></i>
+                        Total Laba Bersih
+                    </span>
+
+                    <span style="font-weight:800;color:var(--ok)">
+                        ${this.fRp(totalLabaBersih)}
+                    </span>
+                </div>
+
+                <div style="display:flex; justify-content:space-between;
+                    align-items:center; font-size:.9rem;">
+
+                    <span style="color:var(--tx2)">
+                        <i class="fas fa-seedling"
+                           style="margin-right:6px;color:var(--acc)"></i>
+                        Total Pengembangan
+                    </span>
+
+                    <span style="font-weight:700;color:var(--acc)">
+                        ${this.fRp(totalKembang)}
+                    </span>
+                </div>
+
+                <div style="display:flex; justify-content:space-between;
+                    align-items:center; font-size:.9rem;">
+
+                    <span style="color:var(--tx2)">
+                        <i class="fas fa-money-bill-wave"
+                           style="margin-right:6px;color:var(--err)"></i>
+                        Total Lain-lain Keluar
+                    </span>
+
+                    <span style="font-weight:700;color:var(--err)">
+                        ${this.fRp(totalLain)}
+                    </span>
+                </div>
+
+            </div>
+        `;
+
+    } catch(e) {
+        console.error("Error Statistik:", e);
+        this.toast('Gagal memuat statistik: ' + e.message, 'er');
+    }
+},
+
     showRcp(trx){
         this.lastShownTrx = trx; document.getElementById('rcpBody').dataset.trxId = trx.id;
         const s=this.settings; let itemsHtml='';
